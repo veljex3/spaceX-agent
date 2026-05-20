@@ -130,7 +130,6 @@
     color: var(--color-foreground);
   }
 
-  /* starsjs ships an FPS overlay in dev; keep it hidden in the app */
   .stats {
     display: none !important;
   }

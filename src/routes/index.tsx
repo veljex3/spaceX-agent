@@ -125,10 +125,10 @@ function ChatPage() {
                   handleSend(input);
                 }
               }}
-              placeholder="Ask about SpaceX launches, rockets, missions…"
+              placeholder="Ask anyhing about SpaceX launches, rockets, missions…"
               rows={1}
               name="message"
-              className="h-10 pt-[9px] scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted-foreground"
+              className="h-10 pt-2.25 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted-foreground"
               disabled={isLoading}
               autoFocus
             />
