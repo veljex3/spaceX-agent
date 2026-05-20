@@ -49,6 +49,39 @@ const safeReturn = async <T>(fn: () => Promise<T>) => {
   }
 };
 
+/** LLMs often send numbers/booleans as strings; strict zod rejects those and tools show as "Failed". */
+const limitSchema = (max: number, defaultValue: number) =>
+  z.coerce.number().int().min(1).max(max).default(defaultValue);
+
+const optionalBool = z
+  .union([z.boolean(), z.enum(["true", "false"])])
+  .transform((v) => v === true || v === "true")
+  .optional();
+
+const optionalYear = z.coerce.number().int().min(1957).max(2100).optional();
+
+async function queryLaunchesFromApi(
+  query: Record<string, unknown>,
+  limit: number,
+): Promise<{ total: number; returned: number; launches: Awaited<ReturnType<typeof trimLaunch>>[] }> {
+  const res = await spacexFetch<{ docs: RawLaunch[]; totalDocs: number }>("/launches/query", {
+    method: "POST",
+    body: {
+      query,
+      options: {
+        limit,
+        sort: { date_utc: "desc" },
+        pagination: true,
+      },
+    },
+  });
+  return {
+    total: res.totalDocs,
+    returned: res.docs.length,
+    launches: await Promise.all(res.docs.map(trimLaunch)),
+  };
+}
+
 export const spacexTools = {
   getLatestLaunch: tool({
     description: "Get the most recent SpaceX launch (already happened).",
@@ -70,9 +103,19 @@ export const spacexTools = {
       }),
   }),
 
+  getRecentLaunches: tool({
+    description:
+      "Get the most recent past (completed) SpaceX launches, newest first. Use for 'previous launch', 'one before that', 'launch before X', or listing recent history without filters.",
+    inputSchema: z.object({
+      limit: limitSchema(20, 5).describe("How many launches to return, newest first"),
+    }),
+    execute: async ({ limit }) =>
+      safeReturn(async () => queryLaunchesFromApi({ upcoming: false }, limit)),
+  }),
+
   getUpcomingLaunches: tool({
     description: "List upcoming SpaceX launches.",
-    inputSchema: z.object({ limit: z.number().int().min(1).max(20).default(5) }),
+    inputSchema: z.object({ limit: limitSchema(20, 5) }),
     execute: async ({ limit }) =>
       safeReturn(async () => {
         const list = await spacexFetch<RawLaunch[]>("/launches/upcoming");
@@ -83,21 +126,25 @@ export const spacexTools = {
 
   queryLaunches: tool({
     description:
-      "Search SpaceX launches with filters. Use this for questions about counts, year ranges, rockets, launchpads, success/failure, or any historical launch query.",
+      "Search SpaceX launches with filters (year, rocket, launchpad, success, name). Not for simple 'previous launch' — use getRecentLaunches instead.",
     inputSchema: z.object({
-      year: z.number().int().optional().describe("Calendar year, e.g. 2024"),
-      success: z.boolean().optional(),
-      upcoming: z.boolean().optional(),
+      year: optionalYear.describe("Calendar year, e.g. 2024"),
+      success: optionalBool,
+      upcoming: optionalBool,
       rocketName: z.string().optional().describe("e.g. 'Falcon 9', 'Falcon Heavy', 'Starship'"),
       launchpadName: z.string().optional().describe("e.g. 'Vandenberg', 'KSC LC 39A'"),
       nameContains: z.string().optional().describe("Substring match on mission name, case-insensitive"),
-      limit: z.number().int().min(1).max(50).default(10),
+      limit: limitSchema(50, 10),
     }),
     execute: async (args) =>
       safeReturn(async () => {
         const query: Record<string, unknown> = {};
         if (args.success !== undefined) query.success = args.success;
-        if (args.upcoming !== undefined) query.upcoming = args.upcoming;
+        if (args.upcoming !== undefined) {
+          query.upcoming = args.upcoming;
+        } else {
+          query.upcoming = false;
+        }
         if (args.year !== undefined) {
           query.date_utc = {
             $gte: `${args.year}-01-01T00:00:00.000Z`,
@@ -118,25 +165,7 @@ export const spacexTools = {
           query.name = { $regex: args.nameContains, $options: "i" };
         }
 
-        const res = await spacexFetch<{ docs: RawLaunch[]; totalDocs: number }>(
-          "/launches/query",
-          {
-            method: "POST",
-            body: {
-              query,
-              options: {
-                limit: args.limit,
-                sort: { date_utc: "desc" },
-                pagination: true,
-              },
-            },
-          },
-        );
-        return {
-          total: res.totalDocs,
-          returned: res.docs.length,
-          launches: await Promise.all(res.docs.map(trimLaunch)),
-        };
+        return queryLaunchesFromApi(query, args.limit);
       }),
   }),
 

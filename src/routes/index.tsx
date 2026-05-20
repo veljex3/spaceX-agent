@@ -4,6 +4,7 @@ import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Rocket, Send, RotateCcw, Wrench, Loader2 } from "lucide-react";
+import { StarsBackground } from "@/components/stars-background";
 
 export const Route = createFileRoute("/")({
   component: ChatPage,
@@ -51,8 +52,9 @@ function ChatPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="border-b border-border bg-card/40 backdrop-blur">
+    <div className="relative z-10 flex min-h-screen flex-col text-foreground">
+      <StarsBackground scrollRef={scrollRef} />
+      <header className="relative z-10 border-b border-border/40 bg-card/5 backdrop-blur-md">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
@@ -65,7 +67,7 @@ function ChatPage() {
           </div>
           <button
             onClick={() => setMessages([])}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-accent hover:text-foreground disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-accent hover:text-foreground disabled:opacity-50"
             disabled={messages.length === 0 || isLoading}
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -74,7 +76,10 @@ function ChatPage() {
         </div>
       </header>
 
-      <main ref={scrollRef} className="flex-1 overflow-y-auto">
+      <main
+        ref={scrollRef}
+        className="relative z-10 flex-1 overflow-y-auto max-h-[calc(100vh-184px)] scrollbar-thin scrollbar-thumb-gray-900 scrollbar-track-transparent"
+      >
         <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
           {messages.length === 0 && (
             <EmptyState
@@ -101,14 +106,14 @@ function ChatPage() {
         </div>
       </main>
 
-      <footer className="border-t border-border bg-card/40 backdrop-blur">
+      <footer className="relative z-10 border-t border-border/40 bg-card/5 backdrop-blur-md">
         <div className="mx-auto max-w-3xl px-4 py-4">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               handleSend(input);
             }}
-            className="flex items-center gap-2 rounded-lg border border-border bg-background p-2 focus-within:ring-2 focus-within:ring-ring"
+            className="flex items-center gap-2 rounded-lg border border-border/70 bg-background/70 p-2 backdrop-blur-sm focus-within:ring-2 focus-within:ring-ring"
           >
             <textarea
               ref={inputRef}
@@ -166,7 +171,7 @@ function EmptyState({ onPick }: { onPick: (p: string) => void }) {
           <button
             key={s}
             onClick={() => onPick(s)}
-            className="rounded-lg cursor-pointer border border-border bg-card px-3 py-2.5 text-left text-sm text-card-foreground transition hover:bg-accent"
+            className="rounded-lg cursor-pointer border border-border/70 bg-card/50 px-3 py-2.5 text-left text-sm text-card-foreground backdrop-blur-sm transition hover:bg-accent/80"
           >
             {s}
           </button>
